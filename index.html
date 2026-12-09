@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Game Portal</title>
+<meta name="description" content="Игровой портал: мини-игры прямо в браузере">
+<meta name="theme-color" content="#0b0d12">
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" href="./icons/icon-192.png">
+<link rel="apple-touch-icon" href="./icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Game Portal">
+<style>
+  :root{
+    --bg:#0b0d12; --surface:#141822; --surface-2:#1b2030; --line:#252b3d;
+    --text:#eceff6; --muted:#8b93a7; --accent:#ff5c8a; --accent-2:#ff9a5c;
+    --radius:18px;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;background:var(--bg);color:var(--text);
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    -webkit-font-smoothing:antialiased}
+  body.locked{overflow:hidden}
+
+  header{
+    position:sticky;top:0;z-index:5;
+    padding:calc(14px + env(safe-area-inset-top)) calc(18px + env(safe-area-inset-right)) 14px calc(18px + env(safe-area-inset-left));
+    background:rgba(11,13,18,.82);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+    border-bottom:1px solid var(--line);
+    display:flex;align-items:center;gap:10px;
+  }
+  .logo{width:28px;height:28px;border-radius:9px;
+    background:linear-gradient(135deg,var(--accent),var(--accent-2));
+    display:grid;place-items:center;font-size:16px}
+  header h1{margin:0;font-size:18px;font-weight:700;letter-spacing:.2px}
+  header span{color:var(--muted);font-size:13px;margin-left:auto}
+
+  main{
+    max-width:1000px;margin:0 auto;
+    padding:22px calc(18px + env(safe-area-inset-right)) calc(32px + env(safe-area-inset-bottom)) calc(18px + env(safe-area-inset-left));
+  }
+  .lead{margin:0 0 18px;color:var(--muted);font-size:14px}
+  .grid{display:grid;gap:16px;grid-template-columns:1fr}
+  @media(min-width:600px){.grid{grid-template-columns:repeat(2,1fr)}}
+  @media(min-width:900px){.grid{grid-template-columns:repeat(3,1fr)}}
+
+  .card{
+    background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);
+    overflow:hidden;display:flex;flex-direction:column;
+  }
+  .cover{
+    aspect-ratio:16/10;display:grid;place-items:center;font-size:64px;position:relative;
+  }
+  .cover.hot{background:radial-gradient(120% 120% at 20% 0%,#ff9a5c 0%,#ff5c8a 45%,#6a2c9a 100%)}
+  .cover.soon{background:linear-gradient(135deg,#1b2030,#10131c);color:#3a4260}
+  .cover.soon::after{content:"";position:absolute;inset:0;
+    background:repeating-linear-gradient(45deg,transparent 0 12px,rgba(255,255,255,.02) 12px 24px)}
+  .badge{
+    position:absolute;top:12px;left:12px;font-size:11px;font-weight:700;letter-spacing:.4px;
+    padding:4px 9px;border-radius:99px;background:rgba(0,0,0,.45);color:#fff;text-transform:uppercase;z-index:1}
+  .body{padding:16px;display:flex;flex-direction:column;gap:8px;flex:1}
+  .body h2{margin:0;font-size:18px}
+  .body p{margin:0;color:var(--muted);font-size:14px;line-height:1.45;flex:1}
+  .btn{
+    margin-top:8px;border:0;border-radius:12px;padding:14px 16px;font-size:16px;font-weight:700;
+    color:#fff;cursor:pointer;width:100%;
+    background:linear-gradient(135deg,var(--accent),var(--accent-2));
+    box-shadow:0 8px 24px -8px rgba(255,92,138,.6);
+    transition:transform .12s ease,filter .12s ease;
+  }
+  .btn:active{transform:scale(.97)}
+  .btn:hover{filter:brightness(1.08)}
+  .btn:disabled{background:var(--surface-2);color:#5b6480;box-shadow:none;cursor:not-allowed;filter:none;transform:none}
+
+  /* Полноэкранный плеер */
+  #player{
+    position:fixed;inset:0;z-index:100;background:#000;display:none;
+  }
+  #player.open{display:block}
+  #player iframe{
+    position:absolute;inset:0;width:100vw;height:100dvh;border:0;display:block;background:#000;
+  }
+  #closeBtn{
+    position:absolute;z-index:2;
+    top:calc(10px + env(safe-area-inset-top));
+    right:calc(10px + env(safe-area-inset-right));
+    width:40px;height:40px;border-radius:50%;border:1px solid rgba(255,255,255,.18);
+    background:rgba(20,24,34,.55);color:#fff;font-size:18px;line-height:1;cursor:pointer;
+    backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+    opacity:.6;transition:opacity .15s;display:grid;place-items:center;padding:0;
+  }
+  #closeBtn:hover,#closeBtn:active{opacity:1}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">🎮</div>
+  <h1>Game Portal</h1>
+  <span>мини-игры</span>
+</header>
+
+<main>
+  <p class="lead">Выбери игру и играй прямо в браузере.</p>
+  <section class="grid">
+
+    <article class="card">
+      <div class="cover hot"><span class="badge">Новинка</span><span>🐷</span></div>
+      <div class="body">
+        <h2>Хряки Ферма</h2>
+        <p>Разводи розовых хряков, расширяй ферму и копи монеты. Прогресс сохраняется на твоём устройстве.</p>
+        <button class="btn" id="playBtn" data-src="./games/khryaki-ferma/index.html">Играть</button>
+      </div>
+    </article>
+
+    <article class="card">
+      <div class="cover soon"><span class="badge">Скоро</span><span>🔒</span></div>
+      <div class="body">
+        <h2>Скоро в разработке</h2>
+        <p>Новый проект уже на подходе. Следи за обновлениями.</p>
+        <button class="btn" disabled>Скоро</button>
+      </div>
+    </article>
+
+    <article class="card">
+      <div class="cover soon"><span class="badge">Скоро</span><span>🔒</span></div>
+      <div class="body">
+        <h2>Скоро в разработке</h2>
+        <p>Ещё одна игра в планах. Место зарезервировано.</p>
+        <button class="btn" disabled>Скоро</button>
+      </div>
+    </article>
+
+  </section>
+</main>
+
+<div id="player" role="dialog" aria-modal="true" aria-label="Игра">
+  <button id="closeBtn" aria-label="Закрыть игру">✕</button>
+  <iframe id="gameFrame" title="Игра" allow="fullscreen; autoplay; gamepad" allowfullscreen scrolling="no"></iframe>
+</div>
+
+<script>
+(function(){
+  var player = document.getElementById('player');
+  var frame = document.getElementById('gameFrame');
+  var playBtn = document.getElementById('playBtn');
+  var closeBtn = document.getElementById('closeBtn');
+
+  function openGame(src){
+    frame.src = src;
+    player.classList.add('open');
+    document.body.classList.add('locked');
+    try{ history.pushState({game:true}, ''); }catch(e){}
+  }
+  function closeGame(fromPop){
+    frame.src = '';
+    player.classList.remove('open');
+    document.body.classList.remove('locked');
+    if(!fromPop){
+      try{ if(history.state && history.state.game) history.back(); }catch(e){}
+    }
+  }
+
+  playBtn.addEventListener('click', function(){ openGame(playBtn.dataset.src); });
+  closeBtn.addEventListener('click', function(){ closeGame(false); });
+  window.addEventListener('popstate', function(){
+    if(player.classList.contains('open')) closeGame(true);
+  });
+  document.addEventListener('keydown', function(e){
+    if(e.key === 'Escape' && player.classList.contains('open')) closeGame(false);
+  });
+
+  if('serviceWorker' in navigator){
+    window.addEventListener('load', function(){
+      navigator.serviceWorker.register('./sw.js').catch(function(){});
+    });
+  }
+})();
+</script>
+</body>
+</html>
